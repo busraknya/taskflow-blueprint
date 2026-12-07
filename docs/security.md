@@ -1,0 +1,95 @@
+# Security and Data Protection
+
+This page explains the security **design**. It does not contain code. The
+reasons behind the biggest choices are in [decisions](decisions.md).
+
+## 1. Authentication (who are you?)
+
+- **Access token:** 15 minutes. It carries a session ID, so it stops working
+  at once after sign-out or a password change.
+- **Refresh token:** random 32 bytes, saved only as a SHA-256 hash, and
+  changed on every use. If an old refresh token is used again, the whole
+  session is ended (stolen token detection).
+- **Session limit:** a session ends after 90 days, however often it is used.
+- **Web:** the refresh token lives in an `HttpOnly`, `Secure`,
+  `SameSite=Strict` cookie. JavaScript cannot read it.
+- **Android:** tokens are stored encrypted on the phone.
+- **Race safety:** sign-in, refresh, sign-out and password change for the same
+  user run one at a time (database row lock). A race cannot keep a closed
+  session alive.
+- **Login limits:** only **wrong** passwords are counted, per IP and account.
+  A stranger cannot easily lock out the real user.
+- **Sign-up:** invitation-only by default.
+
+## 2. Authorization (what can you do?)
+
+- Every workspace request checks membership **in the database**. The role
+  never comes from the client.
+- Four roles: Owner, Admin, Member, Viewer. Viewers cannot write. Admins cannot
+  create Owners. The last Owner cannot be removed.
+- Only the backend makes permission decisions. Hidden buttons in the apps are
+  only for a better experience.
+- Full rules: [roles and permissions](requirements/roles-and-permissions.md).
+
+## 3. Workspace isolation
+
+One team must never see another team's data.
+
+- Database queries for workspace data are limited by the **workspace ID**.
+  Even an update by task ID also checks the workspace.
+- A non-member gets **`404 Not Found`**, not `403`. The answer does not even
+  show that the workspace exists.
+- E2E tests try to read and change another workspace's data by ID.
+- **ML isolation:** each workspace has its own model folder. The ML service
+  refuses a model that belongs to another workspace. ML features count only
+  tasks in the same workspace.
+
+## 4. Data masking
+
+- **Invitation and reset links:** single use. Invitations last 7 days, reset
+  links 1 hour. Only a hash of the token is saved. The token is after `#` in
+  the link, so it never reaches server logs.
+- **No account guessing:** invitation and password reset give the same answer
+  for every email, so nobody can test which emails have an account.
+- **Pending invitations** do not show the person's name or picture.
+- **Error responses:** internal error messages never reach the client. Every
+  error has a stable code, like `RATE_LIMITED`.
+- **ML data:** no free text and no user IDs in the model features.
+- **Jira validation data:** titles, descriptions and comments were dropped;
+  people were replaced by salted hashes.
+
+## 5. Log redaction
+
+Logs are often sent to other tools and read by operators. So they must not
+contain personal data or secrets. One central helper cleans log text:
+
+| What | How it appears in logs |
+|---|---|
+| Email address | Masked, for example `a***@e***.com` |
+| `Bearer` token | Replaced with `***` |
+| Password, secret, token or API key in text (`password=…`) | Value replaced with `***` |
+| User and password inside a URL | Replaced with `***` |
+| Database error messages | Dropped; only the error type and stack lines are kept (they can contain query values) |
+
+Email sending logs show only the masked address.
+
+## 6. Setup and servers
+
+- The backend does not start with a short, sample or weak `JWT_SECRET`, or
+  without a Redis password in production.
+- The ML service needs its own token for every call except `/health`.
+- Containers run as non-root, with `no-new-privileges` and all Linux
+  capabilities dropped.
+- Database and Redis are only on the private Docker network. Web and API ports
+  are bound to `127.0.0.1`, so all traffic goes through the HTTPS proxy.
+- Web: Content Security Policy with a new nonce on every request.
+  API: Helmet security headers, HSTS in production.
+- `npm audit` and `pip-audit` run in CI.
+
+## Known limits
+
+- Email addresses are not verified at sign-up.
+- Someone guessing from many IPs (100 wrong passwords in an hour) can pause
+  logins for one account until the hour ends. Open sessions keep working.
+- While Redis is down, sign-in, sign-up, password reset and invitations
+  return `503`. Refresh and sign-out keep working.
