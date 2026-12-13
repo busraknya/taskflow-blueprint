@@ -1,11 +1,11 @@
 # Samples
 
-Selected code from TaskFlow that is **not** the core of the product: a load
-test, three SQL data-quality checks and one end-to-end test. They show how I
-test the product and check its data.
+This folder has some code from TaskFlow. It is **not** the core of the
+product. There is a load test, three SQL data-quality checks and one
+end-to-end test. They show how I test the product and check its data.
 
-These files are shown for reading only. They do not run on their own: they
-need the private TaskFlow code and database.
+These files are for reading only. They do not run on their own. They need the
+private TaskFlow code and database.
 
 | File | What it shows |
 |---|---|
@@ -17,14 +17,13 @@ need the private TaskFlow code and database.
 
 ## How the SQL checks work
 
-Each check is one `SELECT` that returns the rows breaking one rule, so zero
-rows means the rule holds. TaskFlow ships ten of them and runs them with
-`npm run db:check` inside a read-only transaction. A test breaks the data once
-per rule and expects that check to report it.
+Each check is one `SELECT`. It returns the rows that break one rule. Zero rows
+means the rule holds. TaskFlow has ten checks. `npm run db:check` runs them in
+a read-only transaction. A test breaks the data once for each rule. The
+matching check must find it.
 
 ## How I know the tests are real
 
-I removed protections from the code on purpose (the workspace filter on task
-lookup, the workspace check on comment deletion) and the isolation test
-failed. With two bug fixes reverted, the SQL checks 03 and 07 failed. Then the
-code was restored.
+I removed two protections from the code on purpose. The isolation test failed
+both times. I also undid two bug fixes, and SQL checks 03 and 07 failed. Then
+I put the code back.

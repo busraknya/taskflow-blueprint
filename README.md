@@ -2,24 +2,25 @@
 
 # TaskFlow Blueprint
 
-**TaskFlow is a task and project management app for small teams that shows
-which tasks may be late, before the due date.**
+**TaskFlow is a task and project management app for small teams.
+It shows which tasks may be late, before the due date.**
 
 <p align="center"><img src="media/board.png" width="760" alt="TaskFlow board with delay-risk labels"></p>
 
-**Live demo:** https://136.116.42.190.sslip.io (one-click sign-in as Owner,
-Member or Viewer; generated demo data, reset every night) ·
-**Video:** [90-second tour](media/demo-video.mp4) · More screenshots: [media](media/)
+- **Live demo:** https://136.116.42.190.sslip.io
+  (sign in with one click as Owner, Member or Viewer; demo data, reset every night)
+- **Video:** [90-second tour](media/demo-video.mp4)
+- **Screenshots:** [media](media/)
 
 This repository is a **blueprint**, not the product. It shows how I built
-TaskFlow: the requirements, the architecture, the decisions, the ML work, the
-security design and the tests.
+TaskFlow. You can read the requirements, the architecture and the decisions.
+You can also read about the ML work, the security design and the tests.
 
 ## Why the code is not here
 
-TaskFlow is a commercial product, so its source code is not in this
-repository. A few files that are not the core of the product are in
-[samples](samples/). I can show the rest of the code live in an interview.
+TaskFlow is a commercial product, so its source code is not here.
+Some files that are not the core of the product are in [samples](samples/).
+I can show the rest of the code live in an interview.
 
 ## What it is
 
@@ -47,8 +48,8 @@ flowchart LR
 ```
 
 Only the backend decides who can do what. Saving a task never waits for the
-ML service: risk is computed by a background job. More:
-[architecture](docs/diagrams/architecture.md).
+ML service. A background job computes the risk later.
+More: [architecture](docs/diagrams/architecture.md).
 
 ## How I use AI coding agents
 
@@ -70,69 +71,73 @@ with it:
 
 ## Design before code
 
-I set the main requirements and the structure first. The detailed analysis was
-done with the agent: **12 workflows**, a role and permission model,
-20 acceptance scenarios, and a gap analysis that compares the real code with
-the requirements.
+I set the main requirements and the structure first. Then I did the detailed
+analysis with the agent. It has **12 workflows**, a role and permission model
+and 20 acceptance scenarios. A gap analysis compares the real code with the
+requirements.
 → [docs/requirements](docs/requirements/) · [key decisions](docs/decisions.md)
 
 ## ML model and quality gate
 
 <p align="center"><img src="media/delay-risk-model.png" width="640" alt="A workspace's own delay-risk model: data readiness and evaluation"></p>
 
-- No ready-made model. Each team trains its own model on its own data.
-- A risk level is shown only if the model passes a **quality gate**: it must
-  beat simple baselines with a confirmed gain and be calibrated.
-- Tested on **9,202 real public Jira issues**. In 5 projects the model beat
-  the baselines (for example PR-AUC 0.88 vs 0.80), but **the gain was not
-  statistically confirmed**, so the gate rejected every model. This proves the
-  gate works. It does not prove accuracy on a real company team.
-- The live demo has an active model because its generated history contains
-  planted delay patterns. That shows the pipeline working, not real accuracy.
+- There is no ready-made model. Each team trains its own model on its own data.
+- The app shows a risk level only if the model passes a **quality gate**.
+  The model must beat simple baselines, and the gain must be confirmed.
+  The model must also be calibrated.
+- I tested it on **9,202 real public Jira issues**. In 5 projects the model
+  beat the baselines (for example PR-AUC 0.88 vs 0.80). But **the gain was not
+  statistically confirmed**, so the gate rejected every model.
+  This shows that the gate works. It does not prove accuracy for a real company team.
+- The live demo has an active model. Its demo history has planted delay
+  patterns. This shows that the pipeline works, not real accuracy.
 
 → [docs/ml](docs/ml/)
 
 ## Data protection
 
-Short-lived tokens and instant sign-out, role checks in the backend,
-workspace isolation (strangers get `404`), a one-time setup code for the
-first account on a new server, masked emails and tokens in logs, and no free
-text or user IDs in ML features.
+- Short-lived tokens. Sign-out works at once.
+- Role checks in the backend.
+- Workspace isolation: strangers get `404`.
+- A one-time setup code for the first account on a new server.
+- Emails and tokens are masked in logs.
+- No free text and no user IDs in ML features.
 → [docs/security.md](docs/security.md)
 
 ## Data quality
 
-Ten SQL checks look for data that breaks the product's rules, for example a
-task outside its project's workspace, or a task whose current state differs
-from its event history. Each check returns the rows that break one rule, and
-they run in a read-only transaction (`npm run db:check`). Two checks found
-real bugs, which are fixed. → [samples/sql](samples/sql/)
+Ten SQL checks look for data that breaks the product's rules.
+For example: a task outside its project's workspace. Or a task that is
+different from its event history. Each check returns the rows that break one
+rule. The checks run in a read-only transaction (`npm run db:check`).
+Two checks found real bugs, and both are fixed. → [samples/sql](samples/sql/)
 
 ## Performance
 
-Local k6 load test: **20,000 tasks, 50 concurrent users, p95 under 50 ms,
-0 failed requests.** Measured on one laptop; not a capacity promise.
+Local k6 load test: **20,000 tasks, 50 users at the same time, p95 under 50 ms,
+0 failed requests.** I measured it on one laptop. It is not a capacity promise.
 → [docs/performance](docs/performance/k6-results.md)
 
 ## Testing and CI
 
-Unit, API end-to-end (real PostgreSQL and Valkey), ML, Android and load tests,
-a tenant-isolation suite and SQL data checks. Every push runs them in GitHub
-Actions, plus lint, type checks, dependency audits and a full Docker start with
-health checks.
+- Tests: unit, API end-to-end (real PostgreSQL and Valkey), ML, Android, load.
+- A tenant-isolation test and SQL data checks.
+- GitHub Actions runs them on every push. It also runs lint, type checks and
+  dependency audits, and starts the full Docker setup with health checks.
 → [docs/testing.md](docs/testing.md)
 
 ## Known limitations
 
-- No model is shipped. A new team waits weeks or months for enough data.
-  Early warnings, CSV import and a labelled demo workspace help until then.
+- No model comes with the product. A new team waits weeks or months for
+  enough data. Until then, early warnings, CSV import and a demo workspace help.
 - There is no proof yet of model accuracy on a real company team.
-- Email addresses are not verified at sign-up. (The first account on a new
-  server needs the setup code; everyone after that needs an invitation.)
+- Email addresses are not verified at sign-up. The first account on a new
+  server needs the setup code. After that, everyone needs an invitation.
 - No browser end-to-end tests yet, and no Android UI tests on a real device.
-- Real email delivery and a backup-restore drill are not tested on a live
-  server yet (restore was tested between two local installs). The live demo
-  runs on a small free server (1 GB RAM).
+- Real email delivery is not tested on a live server yet.
+- Backup and restore is not tested on a live server yet. I tested it between
+  two local installs.
+- The live demo runs on a small free server (1 GB RAM).
 - The load test ran on one laptop.
 - Docker Compose, not Kubernetes: no automatic scaling.
 - If Valkey is down, new sign-ins wait (`503`) until it is back.

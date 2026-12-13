@@ -44,23 +44,29 @@ Run on 2026-12-13 with the same settings as CI (CI passed on the same code):
 ## Tests that prove isolation and data rules
 
 **Tenant isolation** ([sample](../samples/tests/tenant-isolation.e2e-spec.ts)).
-Two organisations on one server. The owner of workspace B tries to reach
-workspace A's data in three ways: directly under A's address (27 routes),
-through B's own routes with A's task, project, comment, membership and
-invitation ids, and by creating tasks in A's project or assigning A's owner.
-Every attempt must answer "not found" or be refused. After each test, A's rows
-are compared with a snapshot taken before: nothing may change.
+There are two organisations on one server. The owner of workspace B tries to
+reach workspace A's data in three ways:
 
-**SQL data-quality checks** ([samples](../samples/sql/)). Ten checks, each
-returning the rows that break one rule. A test drives the app through the API
-(task life cycle, invitation, removing a member, CSV import, deleting a
-project) and expects zero rows. Then it breaks the data once per rule and
-expects that check to report it.
+1. Directly, under A's address (27 routes).
+2. Through B's own address, with the ids of A's tasks, projects, comments,
+   members and invitations.
+3. By linking: a task in A's project, or a task for A's owner.
 
-**How I know these tests are real.** I removed protections from the code on
-purpose: the workspace filter on task lookup, and the workspace check on
-comment deletion. The isolation test failed both times. With two bug fixes
-reverted, SQL checks 03 and 07 failed. Then the code was restored.
+Every attempt must answer "not found" or be refused. Before the test, I save
+a copy (snapshot) of A's rows. After each test, A's rows must be the same.
+
+**SQL data-quality checks** ([samples](../samples/sql/)). There are ten
+checks. Each check returns the rows that break one rule. A test uses the app
+through the API: it changes tasks, invites and removes a member, imports a CSV
+file and deletes a project. After that, all checks must return zero rows.
+Then the test breaks the data once for each rule. The matching check must
+find it.
+
+**How I know these tests are real.** I removed two protections from the code
+on purpose. First, the workspace filter when the app reads a task. Second, the
+workspace check when a comment is deleted. The isolation test failed both
+times. I also undid two bug fixes, and SQL checks 03 and 07 failed. Then I put
+the code back.
 
 ## Requirement → test (examples)
 
@@ -89,12 +95,14 @@ recorded the decision and updated the test. The test found a gap in the
 requirements, not only in the code.
 
 **3. SQL checks that found two bugs.**
-The check "open tasks are assigned only to active members" found tasks still
-assigned to people who had been removed from the workspace. The check "a
-deleted project has no live tasks" found that deleting a project left its tasks
-reachable by id. Both are fixed: removing a member now unassigns their open
-tasks (and records it in the task history), and deleting a project deletes its
-tasks. The checks now guard both rules.
+- Bug 1: some open tasks were still assigned to people who had left the
+  workspace. The check "open tasks are assigned only to active members" found it.
+- Bug 2: after a project was deleted, its tasks could still be opened by id.
+  The check "a deleted project has no live tasks" found it.
+
+Both are fixed. When a member is removed, their open tasks are unassigned.
+This change is also saved in the task history. When a project is deleted, its
+tasks are deleted too. The checks now guard both rules.
 
 ## Not tested yet
 
