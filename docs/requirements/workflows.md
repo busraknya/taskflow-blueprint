@@ -1,7 +1,7 @@
 # The 12 Workflows
 
-The product is described as 12 workflows. For each workflow I wrote the main
-steps, the error cases and requirements with IDs (for example `AUTH-03`).
+The product is described as 12 workflows. Each workflow has its main steps,
+its error cases and requirements with IDs (for example `AUTH-03`).
 
 | ID | Workflow | Requirement IDs |
 |---|---|---|

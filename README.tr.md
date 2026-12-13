@@ -5,9 +5,11 @@
 **TaskFlow, küçük ekipler için bir görev ve proje yönetimi uygulamasıdır.
 Hangi görevlerin gecikebileceğini teslim tarihinden önce gösterir.**
 
-<!-- Ekran görüntüleri: 1–2 görsel veya GIF'i media/ klasörüne ekleyip burada gösterin, örneğin:
-<p align="center"><img src="media/board-light.png" width="700" alt="TaskFlow panosu"></p>
--->
+<p align="center"><img src="media/board.png" width="760" alt="Gecikme riski etiketleriyle TaskFlow panosu"></p>
+
+**Canlı demo:** https://136.116.42.190.sslip.io (Owner, Member veya Viewer
+olarak tek tıkla giriş; üretilmiş demo verisi, her gece sıfırlanır) ·
+**Video:** [90 saniyelik tur](media/demo-video.mp4) · Diğer ekran görüntüleri: [media](media/)
 
 Bu repo ürünün kendisi değil, bir **blueprint**'tir (yol haritası). TaskFlow'u
 nasıl geliştirdiğimi gösterir: gereksinimler, mimari, kararlar, ML çalışması,
@@ -17,15 +19,16 @@ Ayrıntılı dokümanlar (`docs/` klasörü) İngilizcedir.
 
 ## Kod neden burada değil?
 
-TaskFlow ticari bir üründür, bu yüzden kaynak kodu bu repoda yoktur. Kodu
-mülakatta canlı olarak gösterebilirim.
+TaskFlow ticari bir üründür, bu yüzden kaynak kodu bu repoda yoktur. Ürünün
+çekirdeği olmayan birkaç dosya [samples](samples/) klasöründe. Kodun geri
+kalanını mülakatta canlı olarak gösterebilirim.
 
 ## Ürün nedir?
 
 | Bölüm | Ne yapar | Teknoloji |
 |---|---|---|
 | Web uygulaması | Pano, görevler, yorumlar, ekip ayarları | Next.js, TypeScript, Tailwind CSS |
-| REST API | Tüm iş kuralları ve yetki kontrolleri | NestJS, Prisma, PostgreSQL, Redis, BullMQ |
+| REST API | Tüm iş kuralları ve yetki kontrolleri | NestJS, Prisma, PostgreSQL, Valkey (Redis uyumlu), BullMQ |
 | ML servisi | Her ekip için ayrı bir gecikme riski modeli eğitir, risk tahmin eder | Python, FastAPI, scikit-learn |
 | Android uygulaması | Telefonda pano ve görevler, internetsiz çalışır | Kotlin, Jetpack Compose, Room, WorkManager |
 
@@ -35,41 +38,46 @@ Her şey ekibin kendi sunucusunda tek bir komutla başlar (`docker compose up`).
 
 ```mermaid
 flowchart LR
-    Web[Web uygulaması<br/>Next.js] --> API[REST API<br/>NestJS]
-    Android[Android uygulaması<br/>Kotlin] --> API
+    Web[Web uygulaması<br/>Next.js] --> Proxy[Caddy<br/>HTTPS]
+    Android[Android uygulaması<br/>Kotlin] --> Proxy
+    Proxy --> API[REST API<br/>NestJS]
     API --> DB[(PostgreSQL)]
-    API --> Redis[(Redis<br/>iş kuyruğu)]
-    Redis --> ML[ML servisi<br/>FastAPI]
+    API --> Queue[(Valkey<br/>iş kuyruğu)]
+    Queue --> Jobs[Arka plan işleri<br/>API içinde]
+    Jobs --> ML[ML servisi<br/>FastAPI]
 ```
 
 Kimin ne yapabileceğine yalnızca backend karar verir. Görev kaydetmek ML
-servisini asla beklemez. Ayrıntı: [mimari](docs/diagrams/architecture.md).
+servisini asla beklemez: risk bir arka plan işiyle hesaplanır. Ayrıntı:
+[mimari](docs/diagrams/architecture.md).
 
-## AI ajanlarıyla nasıl çalışıyorum?
+## AI kodlama ajanlarını nasıl kullanıyorum?
 
-<!-- TASLAK: lütfen gözden geçirip kendi cümlelerinizle yazın. -->
+TaskFlow'u bir AI kodlama ajanıyla (Claude Code) geliştiriyorum. Onunla şöyle
+çalışıyorum:
 
-AI kodlama ajanlarını (Claude Code) bir eşli programlama ortağı gibi
-kullanıyorum. Her karardan ve ürüne giren her satırdan ben sorumluyum.
-
-- **Önce gereksinim.** Bir ajan kodu değiştirmeden önce gereksinimi ve test
-  fikrini yazarım.
-- **Güvenme, kontrol et.** Ajanın özeti kanıt değildir. Bir değişikliği ancak
-  kanıtla kabul ederim: geçen bir test ve yeşil bir CI çalışması.
-- **Küçük işler.** Her dalda tek bir problem, böylece her değişiklik kolayca
-  incelenir.
-- **Açık atıf.** Ajanla yapılan commit'lerde `Co-Authored-By` satırı bulunur.
-- **Ajana güncel doküman.** Resmî Prisma agent skill'lerini ekledim, böylece
-  ajan güncel Prisma dokümantasyonunu izler.
+- **Planı ben yaparım, ayrıntıda ajan yardım eder.** Genel hatlarıyla
+  gereksinimleri belirleyip proje yapısını ben ortaya çıkarırım. Ayrıntılı
+  analizi ajanla birlikte yaparım. Kod bu belgelere göre yazılır ve test edilir.
+- **Notlar bağlamı korur.** Gereksinimlerden ayrı bir plan ve durum dosyası
+  var: neler yaptık, sorunları nasıl çözdük, planın neresindeyiz ve neler
+  açık. Her oturumun başında onu okurum, ajan da okur.
+- **Çıktıya körü körüne güvenmem.** Bir değişikliği ancak testler geçince ve
+  CI yeşil olunca kabul ederim. Önemli testlerde kodu bilerek bozup testin
+  gerçekten kırıldığını kontrol ederim.
+- **Projenin bütününü takip ederim.** Yapısını ve sürecini izlerim. Böylece
+  neye ihtiyaç olduğunu görüp ajanla birlikte çözebilirim.
 
 ## Koddan önce tasarım
 
-Ürünü **12 iş akışı** olarak tanımladım. Bunlara bir rol ve yetki modeli, 20
-kabul senaryosu ve gerçek kodu gereksinimlerle karşılaştıran bir fark analizi
-eşlik ediyor.
+Önce genel gereksinimleri ve proje yapısını ben belirledim. Ayrıntılı analizi
+ajanla birlikte yaptık: **12 iş akışı**, bir rol ve yetki modeli, 20 kabul
+senaryosu ve gerçek kodu gereksinimlerle karşılaştıran bir fark analizi.
 → [docs/requirements](docs/requirements/) · [önemli kararlar](docs/decisions.md)
 
 ## ML modeli ve kalite kapısı
+
+<p align="center"><img src="media/delay-risk-model.png" width="640" alt="Workspace'in kendi gecikme riski modeli: veri hazırlığı ve değerlendirme"></p>
 
 - Hazır bir model yok. Her ekip kendi modelini kendi verisiyle eğitir.
 - Risk seviyesi ancak model bir **kalite kapısını** geçerse gösterilir: basit
@@ -79,15 +87,27 @@ eşlik ediyor.
   istatistiksel olarak doğrulanmadı**. Bu yüzden kapı tüm modelleri reddetti.
   Bu, kapının çalıştığını kanıtlar. Gerçek bir şirket ekibinde doğruluğu
   kanıtlamaz.
+- Canlı demoda aktif bir model var, çünkü üretilmiş geçmişin içine gerçekçi
+  gecikme kalıpları yerleştirildi. Bu, pipeline'ın çalıştığını gösterir; gerçek
+  doğruluğu değil.
 
 → [docs/ml](docs/ml/)
 
 ## Veri koruma
 
 Kısa ömürlü token'lar ve anında çıkış, backend'de rol kontrolü, workspace
-izolasyonu (yabancılar `404` alır), loglarda maskelenmiş e-posta ve token'lar,
-ML özelliklerinde serbest metin veya kullanıcı kimliği yok.
+izolasyonu (yabancılar `404` alır), yeni bir sunucuda ilk hesap için tek
+kullanımlık kurulum kodu, loglarda maskelenmiş e-posta ve token'lar, ML
+özelliklerinde serbest metin veya kullanıcı kimliği yok.
 → [docs/security.md](docs/security.md)
+
+## Veri kalitesi
+
+On SQL kontrolü, ürünün kurallarını bozan verileri arar; örneğin projesinin
+workspace'i dışında kalmış bir görev ya da şu anki hali olay geçmişinden
+farklı olan bir görev. Her kontrol bir kuralı bozan satırları döndürür ve
+kontroller salt okunur bir transaction içinde çalışır (`npm run db:check`).
+İki kontrol gerçek hata buldu; ikisi de düzeltildi. → [samples/sql](samples/sql/)
 
 ## Performans
 
@@ -98,10 +118,10 @@ garantisi değildir.
 
 ## Test ve CI
 
-Unit, API uçtan uca (gerçek PostgreSQL ve Redis ile), ML, Android ve yük
-testleri. Her push'ta GitHub Actions hepsini çalıştırır. Buna lint, tip
-kontrolü, bağımlılık taraması ve health check'lerle tam bir Docker başlatma da
-dahildir.
+Unit, API uçtan uca (gerçek PostgreSQL ve Valkey ile), ML, Android ve yük
+testleri, bir workspace izolasyon testi ve SQL veri kontrolleri. Her push'ta
+GitHub Actions bunları çalıştırır. Buna lint, tip kontrolü, bağımlılık taraması
+ve health check'lerle tam bir Docker başlatma da dahildir.
 → [docs/testing.md](docs/testing.md)
 
 ## Bilinen sınırlar
@@ -110,14 +130,16 @@ dahildir.
   aylarca bekler. O zamana kadar erken uyarılar, CSV içe aktarma ve etiketli bir
   demo workspace yardımcı olur.
 - Gerçek bir şirket ekibinde model doğruluğuna dair henüz kanıt yok.
-- Kayıt sırasında e-posta adresleri doğrulanmıyor.
+- Kayıt sırasında e-posta adresleri doğrulanmıyor. (Yeni bir sunucuda ilk
+  hesap kurulum kodunu ister; ondan sonraki herkes davet ister.)
 - Henüz tarayıcıda uçtan uca test yok, gerçek bir Android cihazda arayüz testi
   de yok.
-- Gerçek e-posta gönderimi, gerçek bir alan adında HTTPS ve yedekten geri
-  yükleme tatbikatı henüz canlı bir sunucuda test edilmedi.
+- Gerçek e-posta gönderimi ve yedekten geri yükleme tatbikatı henüz canlı bir
+  sunucuda test edilmedi (geri yükleme iki yerel kurulum arasında test edildi).
+  Canlı demo küçük, ücretsiz bir sunucuda çalışıyor (1 GB RAM).
 - Yük testi tek bir dizüstü bilgisayarda yapıldı.
 - Kubernetes değil Docker Compose: otomatik ölçeklenme yok.
-- Redis çalışmıyorsa yeni girişler Redis geri gelene kadar bekler (`503`).
+- Valkey çalışmıyorsa yeni girişler o geri gelene kadar bekler (`503`).
 
 ## Repo yapısı
 
@@ -132,8 +154,8 @@ docs/
 ├── decisions.md    Bedelleriyle birlikte 10 önemli karar
 ├── security.md     Güvenlik ve veri koruma tasarımı
 └── testing.md      Test stratejisi, CI adımları, sonuçlar
-samples/            Seçilmiş kod örnekleri (ürünün çekirdeği değil)
-media/              Ekran görüntüleri ve demo
+samples/            Yük testi, SQL veri kontrolleri, izolasyon testi
+media/              Ekran görüntüleri ve demo videosu
 ```
 
 ## Lisans

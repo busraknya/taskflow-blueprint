@@ -9,7 +9,9 @@ the Mermaid code.
 flowchart LR
     A[Sign up] --> B{Has an invitation?}
     B -- Yes --> C[Open link and join]
-    B -- No --> D[Create workspace<br/>becomes Owner]
+    B -- "No, first account<br/>on a new server" --> S[Enter the setup code<br/>from the server's .env]
+    S --> D[Create workspace<br/>becomes Owner]
+    B -- "No, server already<br/>has accounts" --> X[Refused:<br/>sign-up is by invitation]
     D --> E[Create project]
     C --> F[Board]
     E --> F

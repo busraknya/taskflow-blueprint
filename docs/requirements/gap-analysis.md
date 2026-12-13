@@ -1,6 +1,7 @@
 # Gap Analysis
 
-After I wrote the requirements, I read the real code and compared the two.
+After the requirements were written, the real code was read and compared
+with them.
 This page lists the most important gaps I found in the first check
 (17 November 2026) and what happened next.
 

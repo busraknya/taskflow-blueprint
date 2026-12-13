@@ -19,12 +19,23 @@ reasons behind the biggest choices are in [decisions](decisions.md).
   session alive.
 - **Login limits:** only **wrong** passwords are counted, per IP and account.
   A stranger cannot easily lock out the real user.
-- **Sign-up:** invitation-only by default.
+- **Sign-up:** invitation-only by default. Only invited email addresses can
+  create an account.
+- **First account on a new server:** it needs the setup code from the
+  server's `.env` (at least 16 characters, compared in constant time). Without
+  it, anyone who found a fresh install before its owner could take it over.
+  An email check would not be enough, because sign-up does not verify email
+  addresses. A database lock makes sure only one first account can exist.
 
 ## 2. Authorization (what can you do?)
 
 - Every workspace request checks membership **in the database**. The role
   never comes from the client.
+- **Two layers of tenant isolation:** the membership check at the door, and
+  every query filtered by both the record id and the workspace id. A member
+  of one workspace who sends another workspace's task id through their own
+  workspace's address still gets "not found". A test attacks every workspace
+  route this way ([docs/testing.md](testing.md)).
 - Four roles: Owner, Admin, Member, Viewer. Viewers cannot write. Admins cannot
   create Owners. The last Owner cannot be removed.
 - Only the backend makes permission decisions. Hidden buttons in the apps are

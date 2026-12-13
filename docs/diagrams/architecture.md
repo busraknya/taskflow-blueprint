@@ -8,8 +8,8 @@ flowchart LR
     Android[Android app<br/>Kotlin] --> Proxy
     Proxy --> API[REST API<br/>NestJS]
     API --> DB[(PostgreSQL)]
-    API --> Redis[(Redis)]
-    Redis --> Worker[Background jobs<br/>BullMQ]
+    API --> Redis[(Valkey)]
+    Redis --> Worker[Background jobs<br/>BullMQ, in the API process]
     Worker --> ML[ML service<br/>FastAPI]
     Worker --> Mail[SMTP<br/>optional]
 ```

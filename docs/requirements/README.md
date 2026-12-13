@@ -1,7 +1,8 @@
 # Requirements
 
-I wrote the requirements **before** I changed the code. Then I checked the
-real code against them, one by one.
+The requirements came **before** the code changes. I set the main
+requirements and the structure; the detailed analysis was done with an AI
+agent. Then the real code was checked against them, one by one.
 
 | Document | What is inside |
 |---|---|
