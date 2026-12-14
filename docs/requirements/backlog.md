@@ -21,12 +21,16 @@ closed an item when its tests passed.
 | ML | Pipeline and warning rules checked on real public Jira issues |
 | Quality | CI for all parts, lint at zero, load test, HTTPS proxy setup |
 | Release | Version 1.0.0, install guide, backup and restore guide, live demo mode |
+| Team | Hand over, leave and delete a workspace |
+| Privacy | Delete your account (personal data removed), export tasks as CSV |
+| Quality | Tenant-isolation test, ten SQL data-quality checks |
+| Quality | Browser tests (Playwright) for 11 user flows, in CI |
+| Release | Log size limits, "page not found" and error pages, password length limit |
 
 ## Left
 
 | Work | Priority |
 |---|---|
-| Browser end-to-end tests | High |
 | Test the offline queue again with the new Android screens | High |
 | Real SMTP delivery test on a live server | High |
 | Backup and restore drill on a real server | High |

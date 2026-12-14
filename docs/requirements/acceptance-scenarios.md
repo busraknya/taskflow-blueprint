@@ -1,6 +1,6 @@
 # Acceptance Scenarios
 
-These 20 scenarios were the base for automated and manual tests. A green
+These 23 scenarios were the base for automated and manual tests. A green
 build alone does not close a scenario.
 
 **Priority:** P0 = data loss, security, the main user journey or the core ML
@@ -28,6 +28,9 @@ value; must be closed before release. P1 = important for a complete product.
 | E2E-18 | Backup and restore | Data comes back with correct links between records | P1 |
 | E2E-19 | Same task on web and Android | Same fields, version and prediction | P0 |
 | E2E-20 | Access with another workspace's ID | `404`, no data leaks | P0 |
+| E2E-21 | The Owner hands over, then leaves | The member is the new Owner; the old Owner is gone; no open task is assigned to them | P1 |
+| E2E-22 | A user deletes their account | Name and email are gone, old sessions stop working, comments show "Deleted user" | P0 |
+| E2E-23 | The Owner deletes the workspace | A wrong name is refused; with the right name all its data is gone, other workspaces are not touched | P0 |
 
 ## Given / When / Then examples
 
@@ -42,6 +45,6 @@ value; must be closed before release. P1 = important for a complete product.
 
 ## Honest status
 
-Many scenarios are verified at **API level** with a real PostgreSQL and Redis
-(see [testing](../testing.md)). Browser end-to-end tests for the web app, and
-full user journeys on a real Android device, are **not done yet**.
+Many scenarios are verified at **API level** with a real PostgreSQL and Valkey
+(see [testing](../testing.md)). The main web flows also run in a real browser
+(Playwright). Full user journeys on a real Android device are **not done yet**.

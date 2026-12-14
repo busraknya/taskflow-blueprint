@@ -20,13 +20,12 @@ You can also read about the ML work, the security design and the tests.
 
 TaskFlow is a commercial product, so its source code is not here.
 Some files that are not the core of the product are in [samples](samples/).
-I can show the rest of the code live in an interview.
 
 ## What it is
 
 | Part | What it does | Technology |
 |---|---|---|
-| Web app | Board, tasks, comments, team settings | Next.js, TypeScript, Tailwind CSS |
+| Web app | Board, tasks, comments, team settings, CSV import and export | Next.js, TypeScript, Tailwind CSS |
 | REST API | All business rules and permission checks | NestJS, Prisma, PostgreSQL, Valkey (Redis-compatible), BullMQ |
 | ML service | Trains one delay-risk model per team, predicts risk | Python, FastAPI, scikit-learn |
 | Android app | Board and tasks on the phone, works offline | Kotlin, Jetpack Compose, Room, WorkManager |
@@ -73,7 +72,7 @@ with it:
 
 I set the main requirements and the structure first. Then I did the detailed
 analysis with the agent. It has **12 workflows**, a role and permission model
-and 20 acceptance scenarios. A gap analysis compares the real code with the
+and 23 acceptance scenarios. A gap analysis compares the real code with the
 requirements.
 → [docs/requirements](docs/requirements/) · [key decisions](docs/decisions.md)
 
@@ -93,6 +92,14 @@ requirements.
   patterns. This shows that the pipeline works, not real accuracy.
 
 → [docs/ml](docs/ml/)
+
+## Team and account life cycle
+
+A product must work on the last day too. The Owner can hand over or delete a
+workspace, and every member can leave. Every user can delete their account:
+personal data is removed, comments stay as "Deleted user". Tasks can be
+exported as CSV and imported into another TaskFlow.
+→ [roles](docs/requirements/roles-and-permissions.md) · [decisions 11 and 12](docs/decisions.md)
 
 ## Data protection
 
@@ -120,10 +127,14 @@ Local k6 load test: **20,000 tasks, 50 users at the same time, p95 under 50 ms,
 
 ## Testing and CI
 
-- Tests: unit, API end-to-end (real PostgreSQL and Valkey), ML, Android, load.
+- Tests: unit, API end-to-end (real PostgreSQL and Valkey), browser, ML,
+  Android, load.
+- Browser tests (Playwright) click through 11 main user flows. They read the
+  invitation and password-reset emails from a test inbox.
 - A tenant-isolation test and SQL data checks.
 - GitHub Actions runs them on every push. It also runs lint, type checks and
-  dependency audits, and starts the full Docker setup with health checks.
+  dependency audits. It starts the full Docker setup with health checks, then
+  runs the browser tests on it.
 → [docs/testing.md](docs/testing.md)
 
 ## Known limitations
@@ -131,16 +142,14 @@ Local k6 load test: **20,000 tasks, 50 users at the same time, p95 under 50 ms,
 - No model comes with the product. A new team waits weeks or months for
   enough data. Until then, early warnings, CSV import and a demo workspace help.
 - There is no proof yet of model accuracy on a real company team.
-- Email addresses are not verified at sign-up. The first account on a new
-  server needs the setup code. After that, everyone needs an invitation.
-- No browser end-to-end tests yet, and no Android UI tests on a real device.
-- Real email delivery is not tested on a live server yet.
-- Backup and restore is not tested on a live server yet. I tested it between
-  two local installs.
-- The live demo runs on a small free server (1 GB RAM).
-- The load test ran on one laptop.
-- Docker Compose, not Kubernetes: no automatic scaling.
-- If Valkey is down, new sign-ins wait (`503`) until it is back.
+- Not tested on a live server yet: real email delivery, and backup and
+  restore. No Android UI tests on a real device.
+- Email addresses are not verified at sign-up. The first account needs the
+  setup code. After that, only invited people can join.
+- Docker Compose, not Kubernetes: no automatic scaling. The load test ran on
+  one laptop.
+- Not in version 1.0: changing your email, editing comments, file
+  attachments, subtasks, reminder emails, more languages.
 
 ## Repository map
 
@@ -152,10 +161,10 @@ docs/
 ├── diagrams/       Architecture and invitation flow
 ├── ml/             Model card, quality gate, Jira validation
 ├── performance/    k6 load test results
-├── decisions.md    10 key decisions with their cost
+├── decisions.md    12 key decisions with their cost
 ├── security.md     Security and data protection design
 └── testing.md      Test strategy, CI steps, results
-samples/            Load test, SQL data checks, tenant-isolation test
+samples/            Load test, SQL data checks, tenant-isolation and browser tests
 media/              Screenshots and demo video
 ```
 

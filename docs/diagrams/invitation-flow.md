@@ -25,3 +25,8 @@ sequenceDiagram
 - An Admin cannot invite an Admin or an Owner.
 - The answer is the same for addresses with and without an account, so nobody
   can test which emails are registered.
+- A guest without an account can sign up from the sign-in page. The email
+  address from the invitation is filled in.
+- After sign-in or sign-up, the guest joins at once. No second click.
+- If the email server is not working, the inviter sees this and gets the link
+  to send it another way.

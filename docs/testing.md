@@ -5,7 +5,8 @@
 | Level | What | Why this level |
 |---|---|---|
 | Unit | Business rules, security logic, rate limits, ML features | Fast. Finds logic errors in seconds. |
-| E2E (API) | Full flows with a real PostgreSQL and Redis | Mocks cannot catch database locks, transactions or real Redis behaviour. |
+| E2E (API) | Full flows with a real PostgreSQL and Valkey (Redis-compatible) | Mocks cannot catch database locks, transactions or real queue behaviour. |
+| Browser | Main user flows in a real browser (Playwright), with emails | Only a real browser shows that the pages, cookies and email links work together. |
 | ML | Training, quality gate, prediction endpoints, reasons | A model must be rejected when it is not good enough. This needs its own tests. |
 | Data leakage | Features use only data known at that time | A model that sees the future looks great in tests and fails in real life. |
 | Android | Offline queue, risk display, warnings, forms, errors | The phone must not lose changes. |
@@ -20,20 +21,21 @@ security case**.
 
 | Job | Steps |
 |---|---|
-| Backend | Install, apply database migrations, lint (0 warnings allowed), type check, unit tests, E2E tests with PostgreSQL and Redis, build, dependency audit |
+| Backend | Install, apply database migrations, lint (0 warnings allowed), type check, unit tests, E2E tests with PostgreSQL and Valkey, build, dependency audit |
 | Web | Install, lint, type check, build, dependency audit |
 | ML service | Install, tests (pytest), dependency audit (pip-audit) |
 | Android | Unit tests, debug build, device tests for the offline queue on an emulator |
-| Docker Compose | Check the config, build all images, start all services, wait for health checks, clean up |
+| Docker Compose | Check the config, build all images, start all services, wait for health checks, run the browser tests, clean up |
 
 ## Test results
 
-Run on 2026-12-13 with the same settings as CI (CI passed on the same code):
+Run on 2026-12-14 with the same settings as CI (CI passed on the same code):
 
 | Suite | Result |
 |---|---|
-| Backend unit tests | 470 passed in 44 files |
-| Backend E2E tests (real PostgreSQL 16 and Valkey 8.1) | 108 passed in 15 files |
+| Backend unit tests | 495 passed in 47 files |
+| Backend E2E tests (real PostgreSQL 16 and Valkey 8.1) | 114 passed in 16 files |
+| Browser tests (Playwright, Chromium) | 11 passed (also in CI) |
 | ML service (pytest) | 36 passed in 4 files |
 | Android unit tests | 21 passed in 6 files |
 | Android device tests (emulator) | 5 passed (4 for the offline queue) |
@@ -47,7 +49,7 @@ Run on 2026-12-13 with the same settings as CI (CI passed on the same code):
 There are two organisations on one server. The owner of workspace B tries to
 reach workspace A's data in three ways:
 
-1. Directly, under A's address (27 routes).
+1. Directly, under A's address (31 routes).
 2. Through B's own address, with the ids of A's tasks, projects, comments,
    members and invitations.
 3. By linking: a task in A's project, or a task for A's owner.
@@ -61,6 +63,25 @@ through the API: it changes tasks, invites and removes a member, imports a CSV
 file and deletes a project. After that, all checks must return zero rows.
 Then the test breaks the data once for each rule. The matching check must
 find it.
+
+**Browser tests** (Playwright). They start from an empty server and click
+through 11 main user flows in a real browser:
+
+- the first account with the setup code, then a workspace, a project and a task
+- an invitation: open the link from the email, sign up, join the workspace
+- a Viewer who can only read
+- a password reset from its email, and sign-out
+- CSV export, hand over and leave, delete an account, delete a workspace
+- the "page not found" page
+
+Emails go to a test inbox (Mailpit), and the test reads the links from there.
+
+**Account and workspace life cycle** (`workspace-lifecycle.e2e-spec.ts`).
+It tests handing over, leaving, deleting a workspace and deleting an account.
+For example: an Admin cannot delete the workspace, and a wrong name is
+refused. After a delete, the rows are really gone, and the same Owner's other
+workspace is not touched. After each action, the ten SQL checks must still
+return zero rows.
 
 **How I know these tests are real.** I removed two protections from the code
 on purpose. First, the workspace filter when the app reads a task. Second, the
@@ -78,6 +99,9 @@ the code back.
 | FR-06 No silent overwrite | `tasks.service.spec.ts`, `taskflow.e2e-spec.ts` |
 | FR-07 Offline changes | `OperationDaoTest.kt` |
 | FR-09 Honest predictions | `risk-inference.e2e-spec.ts`, `leakage.spec.ts`, `test_training.py` |
+| FR-11 Hand over, leave, delete a workspace | `workspace-lifecycle.e2e-spec.ts`, browser `main-flows.spec.ts` |
+| FR-12 Delete your account | `workspace-lifecycle.e2e-spec.ts`, browser `main-flows.spec.ts` |
+| FR-13 Export tasks as CSV | `task-export.spec.ts`, `tenant-isolation.e2e-spec.ts` |
 
 ## Real bug stories
 
@@ -106,7 +130,6 @@ tasks are deleted too. The checks now guard both rules.
 
 ## Not tested yet
 
-- Browser end-to-end tests (for example with Playwright)
 - Android UI tests on a real device, and real network loss with the new screens
 - Real SMTP delivery on a live server
 - Backup and restore drill on a real server

@@ -19,11 +19,29 @@ flowchart LR
     G --> H[Early warnings start]
 ```
 
-## 2. Email invitation
+## 2. Last day
+
+What happens when a person or a team stops using TaskFlow.
+
+```mermaid
+flowchart LR
+    A[Member wants to go] --> B{Is the last Owner?}
+    B -- No --> L[Leave the workspace<br/>open tasks unassigned]
+    B -- Yes --> C{Should the team go on?}
+    C -- Yes --> H[Hand over to a member<br/>old Owner becomes Admin]
+    H --> L
+    C -- No --> E[Export tasks as CSV]
+    E --> D[Delete the workspace<br/>type its name]
+    L --> Q{Delete the account too?}
+    D --> Q
+    Q -- Yes --> R[Delete account with password<br/>comments stay as Deleted user]
+```
+
+## 3. Email invitation
 
 See [docs/diagrams/invitation-flow.md](../diagrams/invitation-flow.md).
 
-## 3. Task update and risk
+## 4. Task update and risk
 
 The user does not wait for the ML service. Risk is computed in the background.
 
@@ -44,7 +62,7 @@ sequenceDiagram
 If someone else saved first, the version does not match. The user sees
 "This task was updated by someone else".
 
-## 4. Android without internet
+## 5. Android without internet
 
 ```mermaid
 flowchart TD

@@ -1,8 +1,8 @@
 # Samples
 
 This folder has some code from TaskFlow. It is **not** the core of the
-product. There is a load test, three SQL data-quality checks and one
-end-to-end test. They show how I test the product and check its data.
+product. There is a load test, three SQL data-quality checks, one API
+end-to-end test and one browser test. They show how I test the product and check its data.
 
 These files are for reading only. They do not run on their own. They need the
 private TaskFlow code and database.
@@ -14,6 +14,7 @@ private TaskFlow code and database.
 | `sql/03_assignee_not_active_member.sql` | Open tasks only assigned to active members (`NOT EXISTS` anti-join). This check found a real bug: removed members stayed assigned |
 | `sql/06_task_differs_from_its_history.sql` | Each task must equal the replay of its event history (CTE, `DISTINCT ON`, `FILTER` pivot, JSONB, `IS DISTINCT FROM`) |
 | `tests/tenant-isolation.e2e-spec.ts` | One organisation tries another's data in three ways; after each test the target's rows are compared with a snapshot |
+| `browser/main-flows.spec.ts` | Playwright: 11 main user flows in a real browser, from the first account to deleting a workspace. `mailpit.ts` reads the emails from a test inbox |
 
 ## How the SQL checks work
 

@@ -17,6 +17,9 @@ reasons behind the biggest choices are in [decisions](decisions.md).
 - **Race safety:** sign-in, refresh, sign-out and password change for the same
   user run one at a time (database row lock). A race cannot keep a closed
   session alive.
+- **Passwords:** at least 8 characters with a number, and at most 72 bytes.
+  bcrypt ignores everything after 72 bytes. So a longer password is refused,
+  not silently cut.
 - **Login limits:** only **wrong** passwords are counted, per IP and account.
   A stranger cannot easily lock out the real user.
 - **Sign-up:** invitation-only by default. Only invited email addresses can
@@ -87,20 +90,35 @@ Email sending logs show only the masked address.
 ## 6. Setup and servers
 
 - The backend does not start with a short, sample or weak `JWT_SECRET`, or
-  without a Redis password in production.
+  without a Valkey (Redis) password in production.
 - The ML service needs its own token for every call except `/health`.
-- Containers run as non-root, with `no-new-privileges` and all Linux
-  capabilities dropped.
-- Database and Redis are only on the private Docker network. Web and API ports
+- The API, web and ML containers run as a normal user, not as root. They and
+  the HTTPS proxy also use `no-new-privileges` and drop all Linux
+  capabilities. (PostgreSQL and Valkey use their official images as they are.)
+- Database and Valkey are only on the private Docker network. Web and API ports
   are bound to `127.0.0.1`, so all traffic goes through the HTTPS proxy.
 - Web: Content Security Policy with a new nonce on every request.
   API: Helmet security headers, HSTS in production.
 - `npm audit` and `pip-audit` run in CI.
+
+## 7. Deleting and exporting data
+
+- **Delete your account:** the name, email and password are replaced. All
+  sessions end at once. Comments stay, with the name "Deleted user"
+  ([decision 11](decisions.md)). The server admin can also do this with one
+  command, for example when a request comes by email.
+- **Delete a workspace:** everything in it is deleted
+  ([decision 12](decisions.md)).
+- **CSV export:** a cell that starts with `=`, `+`, `-` or `@` gets a `'` in
+  front. So Excel shows it as text and does not run it as a formula.
+- **Back to the page after sign-in:** the app sends you back only to a page on
+  the same site. A link like `//evil.com` is refused (no open redirect).
+- **Links in emails:** only `http` and `https` links can go into an email.
 
 ## Known limits
 
 - Email addresses are not verified at sign-up.
 - Someone guessing from many IPs (100 wrong passwords in an hour) can pause
   logins for one account until the hour ends. Open sessions keep working.
-- While Redis is down, sign-in, sign-up, password reset and invitations
+- While Valkey is down, sign-in, sign-up, password reset and invitations
   return `503`. Refresh and sign-out keep working.

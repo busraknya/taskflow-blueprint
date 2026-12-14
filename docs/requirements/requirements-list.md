@@ -14,6 +14,9 @@
 | FR-08 | The team sees early warnings from day one. |
 | FR-09 | A risk level is shown only when the team's own model passed evaluation, with up to 3 reasons. |
 | FR-10 | A team can import old tasks from a CSV file. |
+| FR-11 | The Owner can hand over the workspace or delete it. Every member can leave it. A workspace always keeps an Owner. |
+| FR-12 | A user can delete their own account. Their personal data is removed. The team keeps their comments. |
+| FR-13 | Every member can export the tasks as a CSV file. The file can be imported again. |
 
 ## How well it must work (non-functional)
 
@@ -26,7 +29,7 @@
 | Security | Password guessing | Limits per IP and per account. A stranger cannot easily lock out the real user. |
 | Security | Unsafe setup | The app does not start with a weak or sample secret. |
 | Security | Non-members | Get `404`, so they cannot even learn the workspace exists. |
-| Reliability | Redis is down | Sign-in returns `503` (safe side). Sign-out still works. |
+| Reliability | Valkey (Redis) is down | Sign-in returns `503` (safe side). Sign-out still works. |
 | Reliability | ML service is down | Tasks still work. |
 
 The speed numbers come from a load test on one laptop. They are not a

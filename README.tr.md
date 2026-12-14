@@ -20,14 +20,13 @@ Ayrıntılı dokümanlar (`docs/` klasörü) İngilizcedir.
 ## Kod neden burada değil?
 
 TaskFlow ticari bir üründür, bu yüzden kaynak kodu bu repoda yoktur. Ürünün
-çekirdeği olmayan birkaç dosya [samples](samples/) klasöründe. Kodun geri
-kalanını mülakatta canlı olarak gösterebilirim.
+çekirdeği olmayan birkaç dosya [samples](samples/) klasöründe.
 
 ## Ürün nedir?
 
 | Bölüm | Ne yapar | Teknoloji |
 |---|---|---|
-| Web uygulaması | Pano, görevler, yorumlar, ekip ayarları | Next.js, TypeScript, Tailwind CSS |
+| Web uygulaması | Pano, görevler, yorumlar, ekip ayarları, CSV içe ve dışa aktarma | Next.js, TypeScript, Tailwind CSS |
 | REST API | Tüm iş kuralları ve yetki kontrolleri | NestJS, Prisma, PostgreSQL, Valkey (Redis uyumlu), BullMQ |
 | ML servisi | Her ekip için ayrı bir gecikme riski modeli eğitir, risk tahmin eder | Python, FastAPI, scikit-learn |
 | Android uygulaması | Telefonda pano ve görevler, internetsiz çalışır | Kotlin, Jetpack Compose, Room, WorkManager |
@@ -71,7 +70,7 @@ TaskFlow'u bir AI kodlama ajanıyla (Claude Code) geliştiriyorum. Onunla şöyl
 ## Koddan önce tasarım
 
 Önce genel gereksinimleri ve proje yapısını ben belirledim. Ayrıntılı analizi
-ajanla birlikte yaptık: **12 iş akışı**, bir rol ve yetki modeli, 20 kabul
+ajanla birlikte yaptık: **12 iş akışı**, bir rol ve yetki modeli, 23 kabul
 senaryosu ve gerçek kodu gereksinimlerle karşılaştıran bir fark analizi.
 → [docs/requirements](docs/requirements/) · [önemli kararlar](docs/decisions.md)
 
@@ -92,6 +91,14 @@ senaryosu ve gerçek kodu gereksinimlerle karşılaştıran bir fark analizi.
   doğruluğu değil.
 
 → [docs/ml](docs/ml/)
+
+## Ekip ve hesabın yaşam döngüsü
+
+Bir ürün son gün de çalışmalı. Owner workspace'i devredebilir ya da silebilir;
+her üye ayrılabilir. Her kullanıcı hesabını silebilir: kişisel veri silinir,
+yorumlar "Deleted user" adıyla kalır. Görevler CSV olarak dışa aktarılıp başka
+bir TaskFlow'a yüklenebilir.
+→ [roller](docs/requirements/roles-and-permissions.md) · [karar 11 ve 12](docs/decisions.md)
 
 ## Veri koruma
 
@@ -118,10 +125,13 @@ garantisi değildir.
 
 ## Test ve CI
 
-Unit, API uçtan uca (gerçek PostgreSQL ve Valkey ile), ML, Android ve yük
-testleri, bir workspace izolasyon testi ve SQL veri kontrolleri. Her push'ta
-GitHub Actions bunları çalıştırır. Buna lint, tip kontrolü, bağımlılık taraması
-ve health check'lerle tam bir Docker başlatma da dahildir.
+Unit, API uçtan uca (gerçek PostgreSQL ve Valkey ile), tarayıcı, ML, Android
+ve yük testleri, bir workspace izolasyon testi ve SQL veri kontrolleri.
+Tarayıcı testleri (Playwright) 11 ana kullanıcı akışını gerçek bir tarayıcıda
+tıklayarak dener; davet ve şifre sıfırlama e-postalarını bir test gelen
+kutusundan okur. Her push'ta GitHub Actions bunları çalıştırır. Buna lint, tip
+kontrolü, bağımlılık taraması ve health check'lerle tam bir Docker başlatma da
+dahildir; tarayıcı testleri bu kurulumun üzerinde çalışır.
 → [docs/testing.md](docs/testing.md)
 
 ## Bilinen sınırlar
@@ -130,16 +140,14 @@ ve health check'lerle tam bir Docker başlatma da dahildir.
   aylarca bekler. O zamana kadar erken uyarılar, CSV içe aktarma ve etiketli bir
   demo workspace yardımcı olur.
 - Gerçek bir şirket ekibinde model doğruluğuna dair henüz kanıt yok.
-- Kayıt sırasında e-posta adresleri doğrulanmıyor. (Yeni bir sunucuda ilk
-  hesap kurulum kodunu ister; ondan sonraki herkes davet ister.)
-- Henüz tarayıcıda uçtan uca test yok, gerçek bir Android cihazda arayüz testi
-  de yok.
-- Gerçek e-posta gönderimi ve yedekten geri yükleme tatbikatı henüz canlı bir
-  sunucuda test edilmedi (geri yükleme iki yerel kurulum arasında test edildi).
-  Canlı demo küçük, ücretsiz bir sunucuda çalışıyor (1 GB RAM).
-- Yük testi tek bir dizüstü bilgisayarda yapıldı.
-- Kubernetes değil Docker Compose: otomatik ölçeklenme yok.
-- Valkey çalışmıyorsa yeni girişler o geri gelene kadar bekler (`503`).
+- Canlı bir sunucuda henüz test edilmedi: gerçek e-posta gönderimi, yedekten
+  geri yükleme. Gerçek bir Android cihazda arayüz testi yok.
+- Kayıt sırasında e-posta adresleri doğrulanmıyor. İlk hesap kurulum kodunu
+  ister; ondan sonra sadece davet edilenler katılabilir.
+- Kubernetes değil Docker Compose: otomatik ölçeklenme yok. Yük testi tek bir
+  dizüstü bilgisayarda yapıldı.
+- 1.0 sürümünde yok: e-posta değiştirme, yorum düzenleme, dosya ekleme, alt
+  görev, hatırlatma e-postası, çok dil desteği.
 
 ## Repo yapısı
 
@@ -151,10 +159,10 @@ docs/
 ├── diagrams/       Mimari ve davet akışı
 ├── ml/             Model kartı, kalite kapısı, Jira doğrulaması
 ├── performance/    k6 yük testi sonuçları
-├── decisions.md    Bedelleriyle birlikte 10 önemli karar
+├── decisions.md    Bedelleriyle birlikte 12 önemli karar
 ├── security.md     Güvenlik ve veri koruma tasarımı
 └── testing.md      Test stratejisi, CI adımları, sonuçlar
-samples/            Yük testi, SQL veri kontrolleri, izolasyon testi
+samples/            Yük testi, SQL veri kontrolleri, izolasyon ve tarayıcı testleri
 media/              Ekran görüntüleri ve demo videosu
 ```
 

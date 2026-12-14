@@ -38,7 +38,7 @@
 - **Problem:** At first, saving a task called the ML service and waited. If ML
   was slow or down, saving a task was slow or failed.
 - **Options:** Call ML inside the request · Call ML in a background queue.
-- **Choice:** A background queue (BullMQ on Redis), plus a nightly run for all
+- **Choice:** A background queue (BullMQ on Valkey), plus a nightly run for all
   open tasks.
 - **Why:** Saving a task is the main action. It must never depend on an
   optional feature.
@@ -92,16 +92,16 @@
 - **Why:** It stops guessing without giving attackers an easy way to block users.
 - **Cost:** The rules are harder to explain than a simple lockout.
 
-## 8. If Redis is down: block sign-in, allow sign-out
+## 8. If Valkey (Redis) is down: block sign-in, allow sign-out
 
-- **Problem:** Rate limits live in Redis. What happens when Redis is down?
+- **Problem:** Rate limits live in Valkey. What happens when Valkey is down?
 - **Options:** Let everything through · Block everything · Decide per action.
 - **Choice:** Sign-in, sign-up, password reset and invitations return `503`
   (they must stay rate limited). Token refresh and sign-out keep working.
 - **Why:** Allowing sign-in without limits would open the door to password
   guessing. Blocking sign-out would stop users from ending a session they
   don't trust. That would be worse.
-- **Cost:** New sign-ins wait until Redis is back.
+- **Cost:** New sign-ins wait until Valkey is back.
 
 ## 9. Strangers get "not found", not "forbidden"
 
@@ -124,3 +124,29 @@
   containers.
 - **Cost:** No automatic scaling. For a team of 5 to 50 people, this is fine.
 
+## 11. Deleting an account: remove the person, keep the comments
+
+- **Problem:** A user must be able to delete their account (the "right to be
+  forgotten" in GDPR). But every comment needs an author in the database.
+- **Options:** Delete the user and all their comments · Do not allow it ·
+  Remove the personal data and keep the row.
+- **Choice:** Remove the personal data. The name becomes "Deleted user", the
+  email becomes a fake address, and the password stops working. All sessions
+  end at once. The user leaves every workspace, and their open tasks become
+  unassigned.
+- **Why:** No personal data stays. The team's history and comments stay
+  correct.
+- **Cost:** A user who is the only Owner of a workspace cannot delete the
+  account. They must hand over or delete the workspace first.
+
+## 12. Deleting a workspace: really delete, after typing its name
+
+- **Problem:** Projects and tasks are "soft deleted" (hidden, but kept). Should
+  a whole workspace work the same way?
+- **Options:** Soft delete · Real delete.
+- **Choice:** Real delete, only by the Owner. The Owner types the workspace
+  name to confirm. The data is deleted in the right order (tasks, then
+  projects, then the workspace), in one database transaction.
+- **Why:** An Owner who deletes a workspace expects the data to be gone.
+  Typing the name stops a delete by mistake.
+- **Cost:** It cannot be undone. Only a backup can bring the data back.

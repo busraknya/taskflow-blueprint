@@ -5,9 +5,9 @@ its error cases and requirements with IDs (for example `AUTH-03`).
 
 | ID | Workflow | Requirement IDs |
 |---|---|---|
-| WF-01 | Sign-up, sign-in and sessions | AUTH-01 … AUTH-07 |
-| WF-02 | Create and choose a workspace | WS-01 … WS-05 |
-| WF-03 | Invite members, accept, change roles, remove | MEM-01 … MEM-07 |
+| WF-01 | Sign-up, sign-in, sessions and account deletion | AUTH-01 … AUTH-08 |
+| WF-02 | Create, choose and delete a workspace | WS-01 … WS-07 |
+| WF-03 | Invite members, accept, change roles, remove, hand over, leave | MEM-01 … MEM-09 |
 | WF-04 | Project life cycle | PROJ-01 … PROJ-04 |
 | WF-05 | Create, view and update tasks | TASK-01 … TASK-09 |
 | WF-06 | ML delay-risk prediction | ML-01 … ML-11 |
@@ -16,10 +16,10 @@ its error cases and requirements with IDs (for example `AUTH-03`).
 | WF-09 | Notifications and background jobs | NOTIF-01 … NOTIF-07 |
 | WF-10 | Audit trail (activity log) | AUD-01 … AUD-06 |
 | WF-11 | Error and empty states in the UI | UX-01 … UX-05 |
-| WF-12 | Install, deploy and run | OPS-01 … OPS-09 |
+| WF-12 | Install, deploy and run | OPS-01 … OPS-10 |
 
 Permission rules for all workflows are in
-[roles and permissions](roles-and-permissions.md) (`AUTHZ-01` … `AUTHZ-07`).
+[roles and permissions](roles-and-permissions.md) (`AUTHZ-01` … `AUTHZ-08`).
 
 ---
 
@@ -39,6 +39,9 @@ sign-out.
 - AUTH-03: Two parallel uses of the same refresh token: only one can win.
 - AUTH-04: A password change ends the other sessions.
 - AUTH-07: Tokens and passwords are never written to logs.
+- AUTH-08 (added in 1.0): A user can delete their own account with their
+  password. Personal data is removed, comments stay as "Deleted user". Not
+  allowed while the user is the only Owner of a workspace.
 
 ## WF-02 — Create and choose a workspace
 
@@ -46,16 +49,30 @@ The workspace and its first Owner are created in **one transaction**. A user
 sees only the workspaces where they are an active member. A user with no
 workspace sees an empty state with a next step.
 
+**Added in 1.0:**
+- WS-06: Every member can export the tasks as a CSV file. The file has the
+  same columns as the import.
+- WS-07: The Owner can delete the workspace. They type its name to confirm.
+  All its data is deleted in one transaction.
+
 ## WF-03 — Invite members, accept, change roles, remove
 
 **Today's flow:** an Owner or Admin invites an email address → a single-use
 link is created, valid for 7 days → it is emailed (if email is set up) and
 always shown to the inviter → the person opens the link, signs in or signs up,
-and joins with the invited role.
+and joins with the invited role at once (no second click). If email is not
+working, the inviter is told and shares the link another way.
 
 **Error cases:** already a member, expired or revoked invitation, another
 account tries to accept, an Admin tries to give more rights than they have,
 someone tries to remove the last Owner.
+
+**Added in 1.0:**
+- MEM-08: The Owner can hand over the workspace to an active member. The old
+  Owner becomes an Admin.
+- MEM-09: Every member can leave. The last Owner cannot leave. When someone
+  leaves or is removed, their open tasks become unassigned, and this is saved
+  in the task history.
 
 **The analysis changed over time.** The first version only allowed invitations
 for people who already had an account. Later the product moved to a
@@ -132,4 +149,5 @@ saved but the prediction failed, the screen says this clearly.
 
 Clean install from one documented command, database migrations, health
 checks, HTTPS, no secrets in the repository, logs without personal data,
-backup and restore.
+backup and restore. OPS-10 (added in 1.0): logs have a size limit, so they
+cannot fill the disk.
