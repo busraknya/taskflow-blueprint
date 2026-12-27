@@ -9,7 +9,11 @@ Hangi görevlerin gecikebileceğini teslim tarihinden önce gösterir.**
 
 **Canlı demo:** https://136.116.42.190.sslip.io (Owner, Member veya Viewer
 olarak tek tıkla giriş; üretilmiş demo verisi, her gece sıfırlanır) ·
-**Video:** [2 dakikalık tur](media/demo-video.mp4) · Diğer ekran görüntüleri: [media](media/)
+Diğer ekran görüntüleri: [media](media/)
+
+**2 dakikalık tur:**
+
+https://github.com/user-attachments/assets/1ac439fb-5bd1-436e-8c84-8f7cc34b7c02
 
 Bu repo ürünün kendisi değil, bir **blueprint**'tir (yol haritası). TaskFlow'u
 nasıl geliştirdiğimi gösterir: gereksinimler, mimari, kararlar, ML çalışması,

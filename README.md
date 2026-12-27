@@ -9,8 +9,11 @@ It shows which tasks may be late, before the due date.**
 
 - **Live demo:** https://136.116.42.190.sslip.io
   (sign in with one click as Owner, Member or Viewer; demo data, reset every night)
-- **Video:** [2-minute tour](media/demo-video.mp4)
 - **Screenshots:** [media](media/)
+
+**2-minute tour:**
+
+https://github.com/user-attachments/assets/1ac439fb-5bd1-436e-8c84-8f7cc34b7c02
 
 This repository is a **blueprint**, not the product. It shows how I built
 TaskFlow. You can read the requirements, the architecture and the decisions.
