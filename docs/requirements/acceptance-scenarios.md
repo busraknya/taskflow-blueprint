@@ -1,6 +1,6 @@
 # Acceptance Scenarios
 
-These 23 scenarios were the base for automated and manual tests. A green
+These 23 scenarios are the base for automated and manual tests. A green
 build alone does not close a scenario.
 
 **Priority:** P0 = data loss, security, the main user journey or the core ML

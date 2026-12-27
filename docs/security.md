@@ -9,7 +9,8 @@ reasons behind the biggest choices are in [decisions](decisions.md).
   at once after sign-out or a password change.
 - **Refresh token:** random 32 bytes, saved only as a SHA-256 hash, and
   changed on every use. If an old refresh token is used again, the whole
-  session is ended (stolen token detection).
+  session is ended (stolen token detection). Within 10 seconds of a refresh it
+  is treated as a parallel request, for example from a second tab.
 - **Session limit:** a session ends after 90 days, however often it is used.
 - **Web:** the refresh token lives in an `HttpOnly`, `Secure`,
   `SameSite=Strict` cookie. JavaScript cannot read it.
@@ -37,8 +38,8 @@ reasons behind the biggest choices are in [decisions](decisions.md).
 - **Two layers of tenant isolation:** the membership check at the door, and
   every query filtered by both the record id and the workspace id. A member
   of one workspace who sends another workspace's task id through their own
-  workspace's address still gets "not found". A test attacks every workspace
-  route this way ([docs/testing.md](testing.md)).
+  workspace's address still gets "not found". A test tries
+  this with tasks, comments, projects, members and invitations ([docs/testing.md](testing.md)).
 - Four roles: Owner, Admin, Member, Viewer. Viewers cannot write. Admins cannot
   create Owners. The last Owner cannot be removed.
 - Only the backend makes permission decisions. Hidden buttons in the apps are
@@ -104,7 +105,7 @@ Email sending logs show only the masked address.
 ## 7. Deleting and exporting data
 
 - **Delete your account:** the name, email and password are replaced. All
-  sessions end at once. Comments stay, with the name "Deleted user"
+  sessions end at once. Comments and their text stay, with the name "Deleted user"
   ([decision 11](decisions.md)). The server admin can also do this with one
   command, for example when a request comes by email.
 - **Delete a workspace:** everything in it is deleted

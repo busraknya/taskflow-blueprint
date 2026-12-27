@@ -6,7 +6,7 @@ This page lists the most important gaps I found in the first check
 (17 November 2026) and what happened next.
 
 These findings came from reading the code, not from tests. Each one became a
-requirement or a product decision, and was closed only with a test.
+requirement or a product decision.
 
 | # | Gap: what the code did | Why it mattered | What changed |
 |---|---|---|---|

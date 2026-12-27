@@ -14,8 +14,8 @@
 - **Choice:** Each team trains its own model. A model becomes active only if it
   passes an evaluation check: it must beat simple baselines with a confirmed
   margin, and its probabilities must be calibrated.
-- **Why:** A wrong prediction is worse than no prediction. Customer data also
-  never leaves the customer's server.
+- **Why:** A wrong prediction is worse than no prediction. Task data also
+  does not go to an outside ML service.
 - **Cost:** A new team sees no prediction for weeks or months. To fix this I
   added early warnings (decision 2), CSV import of old tasks, and a clearly
   labelled demo workspace.
@@ -75,7 +75,8 @@
   only.
 - **Choice:** A 15-minute JWT that carries a session id, and a random refresh
   token stored only as a hash and changed on every use. If an old refresh token
-  is used again, the whole session is ended.
+  is used again, the whole session is ended (except within 10 seconds, when two
+  tabs may refresh at the same time).
 - **Why:** Sign-out and password change take effect at once. A stolen refresh
   token is detected the next time either side uses it.
 - **Cost:** One small database check on every request. I accepted this because
@@ -134,10 +135,11 @@
   email becomes a fake address, and the password stops working. All sessions
   end at once. The user leaves every workspace, and their open tasks become
   unassigned.
-- **Why:** No personal data stays. The team's history and comments stay
-  correct.
+- **Why:** The account's name and email are gone. The team's history and
+  comments stay correct.
 - **Cost:** A user who is the only Owner of a workspace cannot delete the
-  account. They must hand over or delete the workspace first.
+  account. They must hand over or delete the workspace first. The text of old
+  comments stays, so a name written inside a comment is not removed.
 
 ## 12. Deleting a workspace: really delete, after typing its name
 

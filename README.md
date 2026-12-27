@@ -9,7 +9,7 @@ It shows which tasks may be late, before the due date.**
 
 - **Live demo:** https://136.116.42.190.sslip.io
   (sign in with one click as Owner, Member or Viewer; demo data, reset every night)
-- **Video:** [90-second tour](media/demo-video.mp4)
+- **Video:** [2-minute tour](media/demo-video.mp4)
 - **Screenshots:** [media](media/)
 
 This repository is a **blueprint**, not the product. It shows how I built
@@ -18,7 +18,7 @@ You can also read about the ML work, the security design and the tests.
 
 ## Why the code is not here
 
-TaskFlow is a commercial product, so its source code is not here.
+I plan to sell the source code of TaskFlow on a marketplace, so it is not here.
 Some files that are not the core of the product are in [samples](samples/).
 
 ## What it is
@@ -30,8 +30,8 @@ Some files that are not the core of the product are in [samples](samples/).
 | ML service | Trains one delay-risk model per team, predicts risk | Python, FastAPI, scikit-learn |
 | Android app | Board and tasks on the phone, works offline | Kotlin, Jetpack Compose, Room, WorkManager |
 
-Everything starts with one command (`docker compose up`) on the team's own
-server.
+After the settings file (`.env`) is filled in, one command
+(`docker compose up`) starts everything on the team's own server.
 
 ## Architecture
 
@@ -68,12 +68,12 @@ with it:
 - **I keep the whole project in view.** I follow its structure and process.
   So I can see what is needed and solve it with the agent.
 
-## Design before code
+## Requirements and gap analysis
 
-I set the main requirements and the structure first. Then I did the detailed
-analysis with the agent. It has **12 workflows**, a role and permission model
-and 23 acceptance scenarios. A gap analysis compares the real code with the
-requirements.
+I set the main requirements and the structure. After a first version, I did
+the detailed analysis with the agent: **12 workflows**, a role and permission
+model and 23 acceptance scenarios. A gap analysis compared the code of that
+time with the requirements. The changes after it followed these documents.
 → [docs/requirements](docs/requirements/) · [key decisions](docs/decisions.md)
 
 ## ML model and quality gate
@@ -86,8 +86,8 @@ requirements.
   The model must also be calibrated.
 - I tested it on **9,202 real public Jira issues**. In 5 projects the model
   beat the baselines (for example PR-AUC 0.88 vs 0.80). But **the gain was not
-  statistically confirmed**, so the gate rejected every model.
-  This shows that the gate works. It does not prove accuracy for a real company team.
+  statistically confirmed, or the calibration check failed**, so the gate
+  rejected every model. This does not prove accuracy for a real company team.
 - The live demo has an active model. Its demo history has planted delay
   patterns. This shows that the pipeline works, not real accuracy.
 
@@ -97,7 +97,7 @@ requirements.
 
 A product must work on the last day too. The Owner can hand over or delete a
 workspace, and every member can leave. Every user can delete their account:
-personal data is removed, comments stay as "Deleted user". Tasks can be
+the name and email are removed, comments stay as "Deleted user". Tasks can be
 exported as CSV and imported into another TaskFlow.
 → [roles](docs/requirements/roles-and-permissions.md) · [decisions 11 and 12](docs/decisions.md)
 
@@ -132,7 +132,8 @@ Local k6 load test: **20,000 tasks, 50 users at the same time, p95 under 50 ms,
 - Browser tests (Playwright) click through 11 main user flows. They read the
   invitation and password-reset emails from a test inbox.
 - A tenant-isolation test and SQL data checks.
-- GitHub Actions runs them on every push. It also runs lint, type checks and
+- GitHub Actions runs them on every pull request and every push to `main`,
+  except the load test, which I ran by hand. It also runs lint, type checks and
   dependency audits. It starts the full Docker setup with health checks, then
   runs the browser tests on it.
 → [docs/testing.md](docs/testing.md)
@@ -142,8 +143,8 @@ Local k6 load test: **20,000 tasks, 50 users at the same time, p95 under 50 ms,
 - No model comes with the product. A new team waits weeks or months for
   enough data. Until then, early warnings, CSV import and a demo workspace help.
 - There is no proof yet of model accuracy on a real company team.
-- Not tested on a live server yet: real email delivery, and backup and
-  restore. No Android UI tests on a real device.
+- Real email delivery (Gmail) and backup and restore were tested on local
+  installs, not on a live server. No Android UI tests on a real device.
 - Email addresses are not verified at sign-up. The first account needs the
   setup code. After that, only invited people can join.
 - Docker Compose, not Kubernetes: no automatic scaling. The load test ran on

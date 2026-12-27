@@ -2,7 +2,7 @@
 
 The list of work: what is done and what is left. It comes from the real
 project history. I did not use fixed sprints. I worked in small branches and
-closed an item when its tests passed.
+closed an item after checking it, with automated tests where possible.
 
 ## Done
 

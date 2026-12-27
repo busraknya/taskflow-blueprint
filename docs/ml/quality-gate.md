@@ -31,7 +31,7 @@ So a workspace needs about **250 tasks with a known result in the last 30
 days** before training starts. Other readiness rules: at least 300 labelled
 tasks, 90 days of history, and at least 3 assignees or projects.
 
-**Important:** this only proves that the pipeline behaves correctly. It says
+**Important:** this only shows that the pipeline behaves as designed. It says
 nothing about accuracy on real teams.
 
 ## Tests of the gate

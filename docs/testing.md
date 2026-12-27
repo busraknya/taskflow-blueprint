@@ -14,10 +14,10 @@
 | Accessibility and speed | Lighthouse on public pages | Easy to measure, easy to forget. |
 | Real data | Warning rules on public Jira issues | A rule that sounds right can still be wrong. |
 
-Each requirement has tests for **the normal case, the error case and the
-security case**.
+For each requirement I aim to test **the normal case, the error case and the
+security case**. Not every requirement has all three yet.
 
-## CI steps (GitHub Actions, every push)
+## CI steps (GitHub Actions, every pull request and push to `main`)
 
 | Job | Steps |
 |---|---|
@@ -29,16 +29,16 @@ security case**.
 
 ## Test results
 
-Run on 2026-12-14 with the same settings as CI (CI passed on the same code):
+CI passed on 2026-12-25. The backend tests were run again on 2026-12-27:
 
 | Suite | Result |
 |---|---|
 | Backend unit tests | 495 passed in 47 files |
-| Backend E2E tests (real PostgreSQL 16 and Valkey 8.1) | 114 passed in 16 files |
-| Browser tests (Playwright, Chromium) | 11 passed (also in CI) |
+| Backend E2E tests (real PostgreSQL 16 and Valkey 8.1) | 115 passed in 17 files |
+| Browser tests (Playwright, Chromium) | 11 passed in CI. Also 11 of 11 in Firefox and in WebKit (Safari's engine), run once by hand on a local install |
 | ML service (pytest) | 36 passed in 4 files |
-| Android unit tests | 21 passed in 6 files |
-| Android device tests (emulator) | 5 passed (4 for the offline queue) |
+| Android unit tests | 21 passed in 6 files (one is the Android Studio sample test) |
+| Android device tests (emulator) | 5 passed (4 for the offline queue, one is the sample test) |
 | SQL data-quality checks | 10 checks, 0 violations on test data and on the live demo database (1,816 tasks) |
 | Load test (k6, 2026-11-28) | 0 failed requests, p95 under 50 ms ([details](performance/k6-results.md)) |
 | Lighthouse (public pages) | Accessibility 100, performance 98–100 |
@@ -128,8 +128,16 @@ Both are fixed. When a member is removed, their open tasks are unassigned.
 This change is also saved in the task history. When a project is deleted, its
 tasks are deleted too. The checks now guard both rules.
 
+**4. A nightly reset that left the live demo empty.**
+The reset first deleted all data and then wrote the new data in a separate
+step. One night the second step failed and the demo stayed empty. Now both
+happen in one database transaction, so a failed reset changes nothing. A new
+test makes the reset fail on purpose and checks that the old data is still
+there. It fails on the old code.
+
 ## Not tested yet
 
 - Android UI tests on a real device, and real network loss with the new screens
-- Real SMTP delivery on a live server
-- Backup and restore drill on a real server
+- Real SMTP delivery on a live server (tested locally with Gmail)
+- Backup and restore on a real server (tested between two local installs)
+- Test coverage was not measured as a percentage
